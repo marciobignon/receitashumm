@@ -186,7 +186,8 @@
     els.saveCfgBtn.addEventListener('click', () => { localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(readCfg())); setStatus('success', 'Configuração salva no localStorage deste navegador.'); });
     els.clearCfgBtn.addEventListener('click', () => { localStorage.removeItem(CFG_STORAGE_KEY); els.ghToken.value = ''; setStatus('loading', 'Configuração removida do localStorage.'); });
     function slugify(text) { return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'receita'; }
-    function linesToArray(text) { return text.split(/?
+    function linesToArray(text) { return text.split(/
+?
 /).map(s => s.trim()).filter(Boolean); }
     function buildRecipe(existing = []) {
       const title = document.getElementById('title').value.trim();
@@ -217,62 +218,106 @@
     }
     els.previewBtn.addEventListener('click', () => { els.previewBox.hidden = false; els.previewBox.textContent = JSON.stringify(buildRecipe([]), null, 2); });
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let currentRec = null, currentBtn = null;
+    let currentRec = null, currentBtn = null, shouldRestart = false;
+
     function stopMic(keepStatus = false) {
-      if (currentRec) { try { currentRec.stop(); } catch (_) {} }
+      shouldRestart = false;
+      if (currentRec) {
+        try { currentRec.abort(); } catch (_) {}
+        try { currentRec.stop(); } catch (_) {}
+      }
       if (currentBtn) currentBtn.classList.remove('listening');
-      currentRec = null; currentBtn = null;
+      currentRec = null;
+      currentBtn = null;
       if (!keepStatus) els.voiceStatus.textContent = '';
     }
+
     document.querySelectorAll('.mic-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         if (!SpeechRec) {
-          setStatus('error', 'Este navegador não suporta reconhecimento de voz. Use Chrome, Edge ou o microfone do teclado.');
+          setStatus('error', 'Este navegador não suporta reconhecimento de voz. Use o microfone do teclado ou o Chrome.');
           els.voiceStatus.textContent = 'Dica: toque no campo e use o microfone do teclado.';
           return;
         }
-        if (currentBtn === btn) { stopMic(); return; }
-        stopMic();
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            stream.getTracks().forEach(t => t.stop());
-          } catch (permErr) {
-            setStatus('error', 'Permissão do microfone negada ou bloqueada no navegador. Ative o microfone nas configurações do site.');
-            els.voiceStatus.textContent = 'Microfone bloqueado nas permissões do site.';
-            return;
-          }
+        if (currentBtn === btn) {
+          stopMic();
+          return;
         }
+        stopMic();
+
         const target = document.getElementById(btn.dataset.target);
         const mode = btn.dataset.mode || 'replace';
         const baseVal = target.value.trim();
+        let lastFinalSent = '';
+        let finalAccum = '';
+
         const rec = new SpeechRec();
         rec.lang = 'pt-BR';
+        rec.continuous = false;
         rec.interimResults = true;
         rec.maxAlternatives = 1;
-        currentRec = rec; currentBtn = btn; btn.classList.add('listening');
+
+        currentRec = rec;
+        currentBtn = btn;
+        shouldRestart = true;
+        btn.classList.add('listening');
         els.voiceStatus.textContent = 'Ouvindo em pt-BR... fale agora.';
+
         rec.onresult = (event) => {
-          let text = '';
-          for (let i = 0; i < event.results.length; i++) text += event.results[i][0].transcript;
-          const clean = text.trim();
-          els.voiceStatus.textContent = `Reconhecido: "${clean}"`;
-          target.value = mode === 'line' ? (baseVal ? `${baseVal}
-${clean}` : clean) : clean;
+          let interim = '';
+          let newFinal = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = (event.results[i][0].transcript || '').trim();
+            if (!transcript) continue;
+            if (event.results[i].isFinal) {
+              const alreadyIncluded =
+                transcript === lastFinalSent ||
+                lastFinalSent.includes(transcript) ||
+                (transcript.includes(lastFinalSent) && lastFinalSent.length > 10);
+              if (!alreadyIncluded) {
+                newFinal += (newFinal ? ' ' : '') + transcript;
+                lastFinalSent = transcript;
+              }
+            } else {
+              interim += (interim ? ' ' : '') + transcript;
+            }
+          }
+          if (newFinal) {
+            finalAccum = finalAccum ? `${finalAccum} ${newFinal}` : newFinal;
+          }
+          const combined = [finalAccum, interim].filter(Boolean).join(' ').trim();
+          if (combined) {
+            els.voiceStatus.textContent = `Reconhecido: "${combined}"`;
+            target.value = mode === 'line'
+              ? (baseVal ? `${baseVal}\n${combined}` : combined)
+              : combined;
+          }
         };
+
         rec.onerror = (ev) => {
           const code = ev && ev.error ? ev.error : 'falha desconhecida';
-          const msg = code === 'not-allowed' || code === 'service-not-allowed'
+          if (code === 'no-speech' || code === 'aborted') return;
+          shouldRestart = false;
+          const msg = (code === 'not-allowed' || code === 'service-not-allowed')
             ? 'Permissão de microfone bloqueada. Libere o microfone nas configurações do navegador.'
             : `Erro no microfone (${code}). Tente novamente ou use o microfone do teclado.`;
           setStatus('error', msg);
           els.voiceStatus.textContent = msg;
           stopMic(true);
         };
-        rec.onend = () => stopMic(true);
+
+        rec.onend = () => {
+          if (shouldRestart && currentBtn === btn) {
+            stopMic(true);
+          } else {
+            stopMic(true);
+          }
+        };
+
         try {
           rec.start();
-        } catch (startErr) {
+        } catch (err) {
+          shouldRestart = false;
           setStatus('error', 'Não foi possível iniciar o microfone. Recarregue a página ou use o teclado.');
           els.voiceStatus.textContent = 'Falha ao iniciar o reconhecimento de voz.';
           stopMic(true);
