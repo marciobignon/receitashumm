@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — YUM! Recipes</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+  <style>
+    .admin-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+    .admin-topbar h1 { font-size: 32px; font-weight: 800; line-height: 1.15; }
+    .admin-topbar h1 span { color: var(--orange); }
+    .admin-card { background: var(--white); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); margin-bottom: 24px; }
+    .admin-card h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .admin-desc { color: var(--gray); font-size: 14px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 760px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .admin-card { padding: 20px; } }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field label { font-size: 14px; font-weight: 600; color: var(--black); }
+    .field input, .field select, .field textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px; font: inherit; color: var(--black); background: var(--white); transition: var(--transition); }
+    .field textarea { min-height: 110px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-light); }
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cat-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid #e5e7eb; background: var(--white); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .cat-pill input { accent-color: var(--orange); }
+    .mic-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid #e5e7eb; background: var(--orange-light); color: var(--orange); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .mic-btn.listening { background: var(--orange); border-color: var(--orange); color: var(--white); }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 8px; }
+    .btn-ghost { background: var(--light-gray); color: var(--black); border: none; padding: 12px 18px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+    .status-banner { display: none; padding: 14px 18px; border-radius: 12px; font-weight: 600; font-size: 14px; margin-bottom: 20px; border: 1.5px solid transparent; }
+    .status-banner.show { display: block; }
+    .status-banner.loading { background: var(--orange-light); border-color: var(--orange); color: var(--orange-dark); }
+    .status-banner.success { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+    .status-banner.error { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .voice-status { font-size: 13px; color: var(--gray); min-height: 20px; margin-bottom: 12px; }
+    .check-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    pre.preview-box { margin-top: 16px; padding: 16px; border-radius: 12px; background: #1a1a1a; color: #f9fafb; font-size: 12.5px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <button class="menu-toggle" onclick="toggleMenu()" aria-label="Abrir menu">☰</button>
+  <aside class="sidebar">
+    <div class="logo"><span class="be">BE</span><span class="yum">yum<span>!</span></span></div>
+    <nav class="nav">
+      <a href="index.html">← Voltar ao site</a>
+      <a href="#cfg-section" class="active">Configuração GitHub</a>
+      <a href="#recipe-section">Nova receita</a>
+      <a href="blog/index.html">Blog</a>
+    </nav>
+    <a href="index.html" class="btn-message">Ver receitas no ar</a>
+  </aside>
+
+  <main class="main">
+    <section class="section">
+      <div class="admin-topbar">
+        <div>
+          <h1>Painel <span>Admin</span></h1>
+          <p style="color: var(--gray);">Dite por voz em pt-BR e publique direto no <code>data/recipes.json</code>.</p>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <section id="cfg-section" class="admin-card">
+        <h2>Configuração do GitHub (apenas <code>localStorage</code>)</h2>
+        <p class="admin-desc">Use um <strong>Personal Access Token (PAT)</strong> — <strong>não</strong> use chave SSH nem GPG. Veja o arquivo <code>README-TOKEN.md</code>.</p>
+        <div class="grid-2">
+          <div class="field"><label for="ghOwner">Usuário / Organização do GitHub</label><input id="ghOwner" type="text" placeholder="ex: marcio-dev" autocomplete="off"></div>
+          <div class="field"><label for="ghRepo">Nome do Repositório</label><input id="ghRepo" type="text" placeholder="ex: yum-recipes" autocomplete="off"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="ghBranch">Branch</label><input id="ghBranch" type="text" value="main" autocomplete="off"></div>
+          <div class="field"><label for="ghPath">Caminho do JSON</label><input id="ghPath" type="text" value="data/recipes.json" autocomplete="off"></div>
+          <div class="field"><label for="ghToken">Personal Access Token (PAT)</label><input id="ghToken" type="password" placeholder="github_pat_... ou ghp_..." autocomplete="off"></div>
+        </div>
+        <div class="actions-row">
+          <button type="button" id="saveCfgBtn" class="btn-print">Salvar configuração</button>
+          <button type="button" id="clearCfgBtn" class="btn-ghost">Limpar dados</button>
+        </div>
+      </section>
+
+      <section id="recipe-section" class="admin-card">
+        <h2>Cadastrar receita</h2>
+        <p class="admin-desc">Preencha ou dite com o microfone; revise antes de clicar em <strong>Publicar Receita</strong>. No celular use o <strong>Chrome</strong> e permita o microfone quando o navegador pedir.</p>
+        <div id="voiceStatus" class="voice-status"></div>
+        <form id="recipeForm">
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><label for="title">Título</label><button type="button" class="mic-btn" data-target="title" data-mode="replace">🎤 Voz</button></div>
+              <input id="title" type="text" required placeholder="Ex: Pudim de Leite Condensado">
+            </div>
+            <div class="field"><label for="author">Autor</label><input id="author" type="text" value="Chef Yum" required></div>
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="excerpt">Resumo curto (card)</label><button type="button" class="mic-btn" data-target="excerpt" data-mode="replace">🎤 Voz</button></div>
+            <input id="excerpt" type="text" required placeholder="Uma frase curta para o cartão da receita.">
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="description">Descrição completa</label><button type="button" class="mic-btn" data-target="description" data-mode="replace">🎤 Voz</button></div>
+            <textarea id="description" required placeholder="Detalhes e dicas da receita..."></textarea>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label for="difficulty">Dificuldade</label><select id="difficulty"><option value="Fácil / Iniciante">Fácil / Iniciante</option><option value="Médio">Médio</option><option value="Difícil">Difícil</option></select></div>
+            <div class="field"><label for="prepTime">Tempo de preparo</label><input id="prepTime" type="text" placeholder="Ex: 15 minutos"></div>
+            <div class="field"><label for="cookTime">Tempo de cozimento</label><input id="cookTime" type="text" placeholder="Ex: 30 minutos"></div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label for="servings">Rendimento</label><input id="servings" type="text" placeholder="Ex: 6 porções"></div>
+            <div class="field"><label for="date">Data</label><input id="date" type="date" required></div>
+            <div class="field"><label for="image">URL da imagem</label><input id="image" type="url" placeholder="https://images.unsplash.com/..."></div>
+          </div>
+          <div class="field"><label>Categorias</label><div id="categoryPills" class="cat-pills"></div></div>
+          <div class="field">
+            <div class="field-head"><label for="ingredients">Ingredientes (1 por linha)</label><button type="button" class="mic-btn" data-target="ingredients" data-mode="line">🎤 Voz</button></div>
+            <textarea id="ingredients" required placeholder="1 lata de leite condensado&#10;3 ovos"></textarea>
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="instructions">Modo de preparo (1 passo por linha)</label><button type="button" class="mic-btn" data-target="instructions" data-mode="line">🎤 Voz</button></div>
+            <textarea id="instructions" required placeholder="Bata tudo no liquidificador...&#10;Leve ao forno..."></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label class="check-inline"><input id="featured" type="checkbox"> Fixar no carrossel de favoritos (<code>featured: true</code>)</label></div>
+            <div class="field"><label for="featuredOrder">Ordem no carrossel (opcional)</label><input id="featuredOrder" type="number" min="1" placeholder="Ex: 1"></div>
+          </div>
+          <div class="actions-row">
+            <button type="submit" id="publishBtn" class="btn-print">Publicar Receita</button>
+            <button type="button" id="previewBtn" class="btn-ghost">Pré-visualizar JSON</button>
+          </div>
+        </form>
+        <pre id="previewBox" class="preview-box" hidden></pre>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const CATEGORIES = ['Bolos e tortas','Carnes','Aves','Peixes e Frutos do Mar','Saladas e molhos','Sopas','Massas','Bebidas','Doces e Sobremesas','Lanches','Alimentação Saudável','Liquidificador','Airfryer','Microondas'];
+    const CFG_STORAGE_KEY = 'yum_admin_github_cfg_v1';
+    const pillsWrap = document.getElementById('categoryPills');
+    CATEGORIES.forEach((cat) => {
+      const label = document.createElement('label');
+      label.className = 'cat-pill';
+      label.innerHTML = `<input type="checkbox" value="${cat}"><span>${cat}</span>`;
+      pillsWrap.appendChild(label);
+    });
+    const els = {
+      statusBanner: document.getElementById('statusBanner'),
+      ghOwner: document.getElementById('ghOwner'),
+      ghRepo: document.getElementById('ghRepo'),
+      ghBranch: document.getElementById('ghBranch'),
+      ghPath: document.getElementById('ghPath'),
+      ghToken: document.getElementById('ghToken'),
+      saveCfgBtn: document.getElementById('saveCfgBtn'),
+      clearCfgBtn: document.getElementById('clearCfgBtn'),
+      recipeForm: document.getElementById('recipeForm'),
+      publishBtn: document.getElementById('publishBtn'),
+      previewBtn: document.getElementById('previewBtn'),
+      previewBox: document.getElementById('previewBox'),
+      voiceStatus: document.getElementById('voiceStatus'),
+      date: document.getElementById('date')
+    };
+    els.date.value = new Date().toISOString().slice(0, 10);
+    function setStatus(type, msg) { els.statusBanner.className = `status-banner show ${type}`; els.statusBanner.textContent = msg; }
+    function toggleMenu() { document.querySelector('.sidebar').classList.toggle('open'); }
+    function loadCfg() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(CFG_STORAGE_KEY) || 'null');
+        if (!cfg) return;
+        els.ghOwner.value = cfg.owner || '';
+        els.ghRepo.value = cfg.repo || '';
+        els.ghBranch.value = cfg.branch || 'main';
+        els.ghPath.value = cfg.path || 'data/recipes.json';
+        els.ghToken.value = cfg.token || '';
+      } catch (_) {}
+    }
+    function readCfg() {
+      return {
+        owner: els.ghOwner.value.trim(),
+        repo: els.ghRepo.value.trim(),
+        branch: els.ghBranch.value.trim() || 'main',
+        path: (els.ghPath.value.trim() || 'data/recipes.json').replace(/^\/+/, ''),
+        token: els.ghToken.value.trim()
+      };
+    }
+    els.saveCfgBtn.addEventListener('click', () => { localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(readCfg())); setStatus('success', 'Configuração salva no localStorage deste navegador.'); });
+    els.clearCfgBtn.addEventListener('click', () => { localStorage.removeItem(CFG_STORAGE_KEY); els.ghToken.value = ''; setStatus('loading', 'Configuração removida do localStorage.'); });
+    function slugify(text) { return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'receita'; }
+    function linesToArray(text) { return text.split(/?
+/).map(s => s.trim()).filter(Boolean); }
+    function buildRecipe(existing = []) {
+      const title = document.getElementById('title').value.trim();
+      const baseSlug = slugify(title);
+      const existingIds = new Set(existing.map(r => r.id));
+      let id = baseSlug, counter = 2;
+      while (existingIds.has(id)) id = `${baseSlug}-${counter++}`;
+      const selectedCats = Array.from(pillsWrap.querySelectorAll('input:checked')).map(i => i.value);
+      const featured = document.getElementById('featured').checked;
+      const orderRaw = document.getElementById('featuredOrder').value.trim();
+      const recipe = {
+        id, title, slug: id,
+        excerpt: document.getElementById('excerpt').value.trim(),
+        image: document.getElementById('image').value.trim() || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80',
+        date: els.date.value || new Date().toISOString().slice(0, 10),
+        author: document.getElementById('author').value.trim() || 'Chef Yum',
+        categories: selectedCats.length ? selectedCats : ['Lanches'],
+        difficulty: document.getElementById('difficulty').value,
+        prepTime: document.getElementById('prepTime').value.trim() || '15 minutos',
+        cookTime: document.getElementById('cookTime').value.trim() || '0 minutos',
+        servings: document.getElementById('servings').value.trim() || '4 porções',
+        description: document.getElementById('description').value.trim(),
+        ingredients: linesToArray(document.getElementById('ingredients').value),
+        instructions: linesToArray(document.getElementById('instructions').value)
+      };
+      if (featured) { recipe.featured = true; if (orderRaw !== '') recipe.featuredOrder = Number(orderRaw); }
+      return recipe;
+    }
+    els.previewBtn.addEventListener('click', () => { els.previewBox.hidden = false; els.previewBox.textContent = JSON.stringify(buildRecipe([]), null, 2); });
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let currentRec = null, currentBtn = null, keepListening = false;
+
+    function stopMic(keepStatus = false) {
+      keepListening = false;
+      if (currentRec) {
+        try {
+          currentRec.onend = null;
+          currentRec.stop();
+        } catch (_) {}
+      }
+      if (currentBtn) currentBtn.classList.remove('listening');
+      currentRec = null;
+      currentBtn = null;
+      if (!keepStatus) els.voiceStatus.textContent = '';
+    }
+
+    document.querySelectorAll('.mic-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!SpeechRec) {
+          setStatus('error', 'Este navegador não suporta reconhecimento de voz. Use Chrome ou Edge (Android/desktop).');
+          els.voiceStatus.textContent = 'Dica: toque no campo e use o microfone do teclado do celular.';
+          return;
+        }
+        // Toggle: second click stops
+        if (currentBtn === btn) {
+          stopMic();
+          els.voiceStatus.textContent = 'Microfone parado.';
+          return;
+        }
+        stopMic();
+
+        const target = document.getElementById(btn.dataset.target);
+        const mode = btn.dataset.mode || 'replace';
+        let baseVal = target.value.trim();
+
+        // Pedir permissão de áudio primeiro (ajuda no Android/Chrome)
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach(t => t.stop());
+          } catch (permErr) {
+            setStatus('error', 'Permissão do microfone negada ou bloqueada. Toque no cadeado 🔒 ao lado da URL → Microfone → Permitir e recarregue a página.');
+            els.voiceStatus.textContent = 'Microfone bloqueado. Libere a permissão nas configurações do site.';
+            return;
+          }
+        }
+
+        keepListening = true;
+        currentBtn = btn;
+        btn.classList.add('listening');
+        els.voiceStatus.textContent = 'Iniciando microfone... fale após "Ouvindo".';
+
+        function startRecognition() {
+          if (!keepListening) return;
+          const rec = new SpeechRec();
+          rec.lang = 'pt-BR';
+          rec.interimResults = true;
+          rec.continuous = true; // essencial no Android para não parar logo
+          rec.maxAlternatives = 1;
+          currentRec = rec;
+
+          rec.onresult = (event) => {
+            let finalChunk = '';
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const t = event.results[i][0].transcript;
+              if (event.results[i].isFinal) finalChunk += t;
+              else interim += t;
+            }
+            const shown = (finalChunk || interim).trim();
+            if (shown) {
+              els.voiceStatus.textContent = 'Reconhecido: "' + shown + '"';
+              if (mode === 'line') {
+                if (finalChunk.trim()) {
+                  const line = finalChunk.trim();
+                  target.value = baseVal ? (baseVal + '\n' + line) : line;
+                  baseVal = target.value.trim();
+                } else {
+                  // mostra interim sem gravar definitivo
+                  target.value = baseVal ? (baseVal + '\n' + interim.trim()) : interim.trim();
+                }
+              } else {
+                target.value = shown;
+              }
+            }
+          };
+
+          rec.onerror = (ev) => {
+            const code = (ev && ev.error) ? ev.error : 'unknown';
+            // Erros comuns que não devem parar tudo
+            if (code === 'no-speech' || code === 'aborted') return;
+            const msg = (code === 'not-allowed' || code === 'service-not-allowed')
+              ? 'Permissão de microfone bloqueada. Toque no cadeado 🔒 da URL → Microfone → Permitir e recarregue.'
+              : 'Erro no microfone (' + code + '). Tente de novo ou use o teclado.';
+            setStatus('error', msg);
+            els.voiceStatus.textContent = msg;
+            stopMic(true);
+          };
+
+          rec.onend = () => {
+            // No mobile o reconhecimento costuma terminar sozinho — reinicia se ainda estiver ativo
+            if (keepListening) {
+              setTimeout(() => {
+                if (keepListening) {
+                  try { startRecognition(); } catch (_) { stopMic(true); }
+                }
+              }, 250);
+            } else {
+              stopMic(true);
+            }
+          };
+
+          try {
+            rec.start();
+            els.voiceStatus.textContent = 'Ouvindo em pt-BR... fale agora (toque de novo no botão 🎤 para parar).';
+          } catch (startErr) {
+            setStatus('error', 'Não foi possível iniciar o microfone. Use Chrome, confirme HTTPS e permita o microfone.');
+            els.voiceStatus.textContent = 'Falha ao iniciar. Recarregue a página e tente novamente.';
+            stopMic(true);
+          }
+        }
+
+        startRecognition();
+      });
+    });
+    function utf8ToBase64(str) { const bytes = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+    function base64ToUtf8(b64) { const bin = atob(b64.replace(/
+/g, '')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+    els.recipeForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cfg = readCfg();
+      if (!cfg.owner || !cfg.repo || !cfg.token) { setStatus('error', 'Preencha Usuário, Repositório e Personal Access Token antes de publicar.'); return; }
+      els.publishBtn.disabled = true;
+      setStatus('loading', 'Buscando data/recipes.json no GitHub...');
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}`;
+      const headers = { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json' };
+      try {
+        const getRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+        if (!getRes.ok) throw new Error(`GET falhou (${getRes.status}): ${await getRes.text()}`);
+        const fileJson = await getRes.json();
+        const currentList = JSON.parse(base64ToUtf8(fileJson.content || ''));
+        if (!Array.isArray(currentList)) throw new Error('O formato esperado de data/recipes.json é um array JSON.');
+        const newRecipe = buildRecipe(currentList);
+        currentList.push(newRecipe);
+        const updatedContent = JSON.stringify(currentList, null, 2) + '
+';
+        setStatus('loading', 'Enviando commit para o GitHub...');
+        const putRes = await fetch(url, {
+          method: 'PUT',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: `feat(recipes): adiciona ${newRecipe.title}`, content: utf8ToBase64(updatedContent), sha: fileJson.sha, branch: cfg.branch })
+        });
+        if (!putRes.ok) throw new Error(`PUT falhou (${putRes.status}): ${await putRes.text()}`);
+        els.previewBox.hidden = false;
+        els.previewBox.textContent = JSON.stringify(newRecipe, null, 2);
+        setStatus('success', `Receita "${newRecipe.title}" publicada! A Netlify fará o deploy automaticamente.`);
+        els.recipeForm.reset();
+        pillsWrap.querySelectorAll('input:checked').forEach(c => { c.checked = false; });
+        document.getElementById('author').value = 'Chef Yum';
+        els.date.value = new Date().toISOString().slice(0, 10);
+      } catch (err) {
+        setStatus('error', err.message || 'Erro ao publicar receita.');
+      } finally {
+        els.publishBtn.disabled = false;
+      }
+    });
+    loadCfg();
+  </script>
+</body>
+</html>
