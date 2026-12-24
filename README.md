@@ -1,4 +1,4 @@
-# 🍳 YUM! Recipes — Site de Receitas para Netlify
+# 🍳 HUM! Recipes — Site de Receitas para Netlify
 
 Site estático de receitas inspirado no tema **Betheme Recipes 3**.  
 **Sem banco de dados**. Você adiciona/edita receitas editando um arquivo JSON.
