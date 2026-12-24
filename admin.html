@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin — YUM! Recipes</title>
+  <title>Admin — HUM! Recipes</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
   <style>
@@ -42,7 +42,7 @@
 <body>
   <button class="menu-toggle" onclick="toggleMenu()" aria-label="Abrir menu">☰</button>
   <aside class="sidebar">
-    <div class="logo"><span class="be">BE</span><span class="yum">yum<span>!</span></span></div>
+    <div class="logo"><span class="re">RE</span><span class="yum">yum<span>!</span></span></div>
     <nav class="nav">
       <a href="index.html">← Voltar ao site</a>
       <a href="#cfg-section" class="active">Configuração GitHub</a>
@@ -186,7 +186,8 @@
     els.saveCfgBtn.addEventListener('click', () => { localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(readCfg())); setStatus('success', 'Configuração salva no localStorage deste navegador.'); });
     els.clearCfgBtn.addEventListener('click', () => { localStorage.removeItem(CFG_STORAGE_KEY); els.ghToken.value = ''; setStatus('loading', 'Configuração removida do localStorage.'); });
     function slugify(text) { return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'receita'; }
-    function linesToArray(text) { return text.split(/?
+    function linesToArray(text) { return text.split(/
+?
 /).map(s => s.trim()).filter(Boolean); }
     function buildRecipe(existing = []) {
       const title = document.getElementById('title').value.trim();
