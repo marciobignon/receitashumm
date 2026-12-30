@@ -415,5 +415,38 @@
     ],
     "featured": true,
     "featuredOrder": 1
+  },
+  {
+    "id": "surpresa-de-abacaxi-cremosa",
+    "title": "Surpresa de Abacaxi Cremosa",
+    "slug": "surpresa-de-abacaxi-cremosa",
+    "excerpt": "Uma receita deliciosa de abacaxi cremoso",
+    "image": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80",
+    "date": "2026-12-29",
+    "author": "Chef Marcio B.",
+    "categories": [
+      "Doces e Sobremesas"
+    ],
+    "difficulty": "Fácil / Iniciante",
+    "prepTime": "30 minutos",
+    "cookTime": "10 -20 minutos",
+    "servings": "10 porções",
+    "description": "Sobremesa de abacaxi cremosa",
+    "ingredients": [
+      "1 - abacaxi picado",
+      "1 - Xícara de (chá) de Açúcar",
+      "1 lata de leite condensado",
+      "2 caixinhas de creme de leite 400g",
+      "100g de coco ralado",
+      "1  envelope de gelatina incolor sem sabor(12g)"
+    ],
+    "instructions": [
+      "1 - Descasque o abacaxi, corte em pequenos cubos e coloque em uma panela com açúcar em fogo médio por 15 a 39 minutos até reduzir . Deixe esfriar.",
+      "2 - prepare o creme : no liquidificador coloque o leite condensado, creme de leite e a gelatina hidratada. Bata por 2 minutos até ficar homogêneo.",
+      "3 - misture os Ingredientes: Acrescente o abacaxi cozido e escorrido e a metade do coco ralado ao creme. Misture delicadamente com uma spatula",
+      "4 - Monte a sobremesa: Despeje a mistura em uma travessa de vidro, espalhe com coco ralado",
+      "5 - leve a geladeira: Deixe refrigerar por 6 horas ou até ficar firme e finalize com coco ralado",
+      "Dica: Nunca utilize o abacaxi cru, pois as enzimas pede impedir a gelatina ficar firme"
+    ]
   }
 ]
